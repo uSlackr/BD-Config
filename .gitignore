@@ -1,0 +1,17 @@
+# ESPHome secrets file - contains actual API keys and passwords
+secrets.yaml
+
+# ESPHome build files
+.esphome/
+
+# Python virtual environment
+venv/
+.venv/
+env/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

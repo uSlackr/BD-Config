@@ -1,0 +1,291 @@
+esphome:
+  name: esp32-s3-poe-eth
+  friendly_name: ESP32-S3-POE-ETH
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: arduino
+    version: 2025.12.6
+
+# Enable logging
+logger:
+  level: INFO
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+# Enable OTA updates with password
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# Ethernet configuration for ESP32-S3-POE-ETH
+ethernet:
+  type: LAN8720
+  mdc_pin: GPIO23
+  mdio_pin: GPIO18
+  clk_mode: GPIO0_IN
+  phy_addr: 0
+  power_pin: GPIO12
+
+# Bluetooth Proxy
+esp32_ble_tracker:
+  scan_parameters:
+    interval: 1100ms
+    window: 1100ms
+    active: true
+
+bluetooth_proxy:
+  active: true
+
+# UDP connection for packet transport
+udp:
+  host: 192.168.1.100
+  port: 8888
+
+# Packet transport to send sensor data via UDP
+packet_transport:
+  id: pt_1
+  platform: udp
+  update_interval: 10s
+  encryption: !secret udp_encryption_key
+  rolling_code_enable: true
+  sensors:
+    - temp_sensor_1
+    - temp_sensor_2
+    - temp_sensor_3
+    - temp_sensor_4
+    - temp_sensor_5
+    - temp_sensor_6
+
+# Global variables to store calibration offsets from Home Assistant
+globals:
+  - id: cal_offset_1
+    type: float
+    restore_value: yes
+    initial_value: '0.0'
+  - id: cal_offset_2
+    type: float
+    restore_value: yes
+    initial_value: '0.0'
+  - id: cal_offset_3
+    type: float
+    restore_value: yes
+    initial_value: '0.0'
+  - id: cal_offset_4
+    type: float
+    restore_value: yes
+    initial_value: '0.0'
+  - id: cal_offset_5
+    type: float
+    restore_value: yes
+    initial_value: '0.0'
+  - id: cal_offset_6
+    type: float
+    restore_value: yes
+    initial_value: '0.0'
+
+# OneWire bus on GPIO4
+one_wire:
+  - platform: gpio
+    pin: GPIO4
+    id: dallas_hub
+
+# Restart button
+button:
+  - platform: restart
+    name: "Restart"
+    id: restart_button
+
+# Template sensors to import calibration values from Home Assistant
+number:
+  - platform: template
+    name: "Temp Sensor 1 Calibration"
+    id: temp_cal_1
+    min_value: -10.0
+    max_value: 10.0
+    step: 0.1
+    mode: box
+    optimistic: false
+    unit_of_measurement: "°C"
+    lambda: 'return id(cal_offset_1);'
+    set_action:
+      - globals.set:
+          id: cal_offset_1
+          value: !lambda 'return x;'
+      - logger.log:
+          format: "Calibration offset 1 set to: %.2f"
+          args: ['x']
+
+  - platform: template
+    name: "Temp Sensor 2 Calibration"
+    id: temp_cal_2
+    min_value: -10.0
+    max_value: 10.0
+    step: 0.1
+    mode: box
+    optimistic: false
+    unit_of_measurement: "°C"
+    lambda: 'return id(cal_offset_2);'
+    set_action:
+      - globals.set:
+          id: cal_offset_2
+          value: !lambda 'return x;'
+      - logger.log:
+          format: "Calibration offset 2 set to: %.2f"
+          args: ['x']
+
+  - platform: template
+    name: "Temp Sensor 3 Calibration"
+    id: temp_cal_3
+    min_value: -10.0
+    max_value: 10.0
+    step: 0.1
+    mode: box
+    optimistic: false
+    unit_of_measurement: "°C"
+    lambda: 'return id(cal_offset_3);'
+    set_action:
+      - globals.set:
+          id: cal_offset_3
+          value: !lambda 'return x;'
+      - logger.log:
+          format: "Calibration offset 3 set to: %.2f"
+          args: ['x']
+
+  - platform: template
+    name: "Temp Sensor 4 Calibration"
+    id: temp_cal_4
+    min_value: -10.0
+    max_value: 10.0
+    step: 0.1
+    mode: box
+    optimistic: false
+    unit_of_measurement: "°C"
+    lambda: 'return id(cal_offset_4);'
+    set_action:
+      - globals.set:
+          id: cal_offset_4
+          value: !lambda 'return x;'
+      - logger.log:
+          format: "Calibration offset 4 set to: %.2f"
+          args: ['x']
+
+  - platform: template
+    name: "Temp Sensor 5 Calibration"
+    id: temp_cal_5
+    min_value: -10.0
+    max_value: 10.0
+    step: 0.1
+    mode: box
+    optimistic: false
+    unit_of_measurement: "°C"
+    lambda: 'return id(cal_offset_5);'
+    set_action:
+      - globals.set:
+          id: cal_offset_5
+          value: !lambda 'return x;'
+      - logger.log:
+          format: "Calibration offset 5 set to: %.2f"
+          args: ['x']
+
+  - platform: template
+    name: "Temp Sensor 6 Calibration"
+    id: temp_cal_6
+    min_value: -10.0
+    max_value: 10.0
+    step: 0.1
+    mode: box
+    optimistic: false
+    unit_of_measurement: "°C"
+    lambda: 'return id(cal_offset_6);'
+    set_action:
+      - globals.set:
+          id: cal_offset_6
+          value: !lambda 'return x;'
+      - logger.log:
+          format: "Calibration offset 6 set to: %.2f"
+          args: ['x']
+
+# Dallas temperature sensors
+sensor:
+  - platform: dallas_temp
+    one_wire_id: dallas_hub
+    address: 0x0000000000000001  # Replace with actual sensor address
+    name: "Temperature Sensor 1"
+    id: temp_sensor_1
+    update_interval: 10s
+    filters:
+      - lambda: return x + id(cal_offset_1);
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 1
+      - round: 1
+
+  - platform: dallas_temp
+    one_wire_id: dallas_hub
+    address: 0x0000000000000002  # Replace with actual sensor address
+    name: "Temperature Sensor 2"
+    id: temp_sensor_2
+    update_interval: 10s
+    filters:
+      - lambda: return x + id(cal_offset_2);
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 1
+      - round: 1
+
+  - platform: dallas_temp
+    one_wire_id: dallas_hub
+    address: 0x0000000000000003  # Replace with actual sensor address
+    name: "Temperature Sensor 3"
+    id: temp_sensor_3
+    update_interval: 10s
+    filters:
+      - lambda: return x + id(cal_offset_3);
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 1
+      - round: 1
+
+  - platform: dallas_temp
+    one_wire_id: dallas_hub
+    address: 0x0000000000000004  # Replace with actual sensor address
+    name: "Temperature Sensor 4"
+    id: temp_sensor_4
+    update_interval: 10s
+    filters:
+      - lambda: return x + id(cal_offset_4);
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 1
+      - round: 1
+
+  - platform: dallas_temp
+    one_wire_id: dallas_hub
+    address: 0x0000000000000005  # Replace with actual sensor address
+    name: "Temperature Sensor 5"
+    id: temp_sensor_5
+    update_interval: 10s
+    filters:
+      - lambda: return x + id(cal_offset_5);
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 1
+      - round: 1
+
+  - platform: dallas_temp
+    one_wire_id: dallas_hub
+    address: 0x0000000000000006  # Replace with actual sensor address
+    name: "Temperature Sensor 6"
+    id: temp_sensor_6
+    update_interval: 10s
+    filters:
+      - lambda: return x + id(cal_offset_6);
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 1
+      - round: 1
